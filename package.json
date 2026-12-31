@@ -1,0 +1,12 @@
+{
+  "name": "skyline-pulse",
+  "version": "1.0.0",
+  "description": "A 60-second sky-racing arcade game for one or two players",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1",
+    "test": "node --test tests/engine.test.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,9 @@
+.DS_Store
+.idea/workspace.xml
+.idea/shelf/
+.idea/httpRequests/
+node_modules/
+DEVPOST_SUBMISSION.md
+*.mp4
+*.webm
+__pycache__/
