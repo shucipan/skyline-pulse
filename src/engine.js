@@ -180,16 +180,19 @@ function fly(g, p, input) {
   if (p.queued && !p.cooldown && !p.stun) {
     p.dash = dashTicks;
     // A short pointer dash should stop on the aimed spot instead of overshooting and doubling back.
-    p.dashTravel = target && distance > 0.01 ? distance : dashTicks * 1370 * STEP;
+    p.dashTravel = target ? distance : dashTicks * 1370 * STEP;
     p.cooldown = Math.round(DASH_COOLDOWN * HZ);
     emit(g, 'dash', p);
   }
   p.queued = false;
+  // Landing on the exact pointer coordinates prevents tiny rounding errors from
+  // growing along the old heading until the sprite turns around at rest.
+  const arrived = target && !p.stun && !p.dash && distance <= speed * STEP;
   const travel = p.stun ? 0 : p.dash ? Math.min(1370 * STEP, p.dashTravel) :
-    target ? Math.min(distance, speed * STEP) : distance ? speed * STEP : 0;
+    distance ? speed * STEP : 0;
   if (p.dash) p.dashTravel = Math.max(0, p.dashTravel - travel);
-  p.x = clamp(p.x + p.dx * travel, p.r, g.width - p.r);
-  p.y = clamp(p.y + p.dy * travel, p.r, g.height - p.r);
+  p.x = clamp(arrived ? target.x : p.x + p.dx * travel, p.r, g.width - p.r);
+  p.y = clamp(arrived ? target.y : p.y + p.dy * travel, p.r, g.height - p.r);
 }
 
 function collect(g, p, type, target) {

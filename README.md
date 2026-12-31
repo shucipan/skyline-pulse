@@ -1,5 +1,7 @@
 # Skyline Pulse
 
+[Play in your browser](https://shucipan.github.io/skyline-pulse/) · [How we tested a flight](AI_WORKFLOW_STORY.md)
+
 A one-screen, 60-second reflex game for a busy event booth. Fly a Sky-Drone through blue relays, race a sweeping beam to a gold beacon, and decide when to spend a dash. A second player can join the same arena on one keyboard or touchscreen.
 
 ## Play locally
@@ -60,6 +62,8 @@ for file in src/*.js tests/*.mjs; do node --check "$file" || exit 1; done
 
 The tests cover repeatable input replay, collision geometry, dash timing, combo and surge scoring, phase transitions, full matches, versus contention, rotation, score sanitation, and finite state across 10,800 frames. Use **npm test** as a shortcut if npm is installed.
 
+For an independent check of steering and sprite direction, run `tests/test_flight.py` as a Python unittest in PyCharm. Select a Python 3.9+ interpreter with Node on PATH. The same suite runs in a terminal with `python3 tests/test_flight.py -v`. The [Flight inspection profile](.idea/inspectionProfiles/Flight.xml) is scoped to Python checks. Python and PyCharm are development tools only.
+
 ## Source map
 
 | File | Responsibility |
@@ -71,6 +75,7 @@ The tests cover repeatable input replay, collision geometry, dash timing, combo 
 | `src/audio.js` | Synthesized tones, chord, noise sweep, countdown and mute |
 | `src/main.js` | Input, capped animation frames, UI state and local persistence |
 | `tests/engine.test.mjs` | Headless Node regression tests |
+| `tests/test_flight.py` | Independent trajectory and heading checks using the Node engine |
 
 For a reproducible run, pass the same seed, mode and dimensions to `createGame`, then replay the same per-tick inputs through `advance(game, seconds, inputs)`. The renderer and audio use separate randomness for cosmetic effects. They never advance the simulation seed.
 

@@ -80,11 +80,36 @@ test('movement is normalized, pointer arrival stays put and the hull stays in bo
 test('short pointer dashes stop at the aim point without a return trip', () => {
   const g = empty(), p = g.players[0];
   const target = { x: p.x + 45, y: p.y + 15 };
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < HZ; i++) {
     advance(g, tick, [{ dash: !i, target }]);
     assert.ok(p.x <= target.x + 1e-8 && p.y <= target.y + 1e-8);
+    assert.ok(p.dx > 0 && p.dy > 0, 'a stationary pointer must not flip the drone');
+    if (i >= 17) assert.deepEqual([p.x, p.y], [target.x, target.y]);
   }
   assert.ok(Math.hypot(p.x - target.x, p.y - target.y) < 1e-7);
+});
+
+test('a tap on the drone stays in place while an untargeted keyboard dash travels', () => {
+  const g = empty(), p = g.players[0];
+  const target = { x: p.x, y: p.y };
+  advance(g, 0.15, [{ target, dash: true }]);
+  assert.deepEqual([p.x, p.y], [target.x, target.y]);
+  assert.ok(p.cooldown > 0);
+  advance(g, 1);
+  advance(g, 0.15, [{ dash: true }]);
+  assert.ok(p.x > target.x + 190 && p.y === target.y);
+});
+
+test('pointer arrival respects stun, the hull margin and a moving target', () => {
+  const g = empty(), p = g.players[0];
+  const start = p.x;
+  p.stun = 3;
+  advance(g, tick, [{ target: { x: p.x - 1, y: p.y } }]);
+  assert.equal(p.x, start);
+  advance(g, 1, [{ target: { x: p.x - 1, y: p.y } }]);
+  assert.equal(p.x, start - 1);
+  advance(g, 2, [{ target: { x: -1, y: p.y } }]);
+  assert.equal(p.x, p.r);
 });
 
 test('transposing an active arena preserves positions, moving hazards and both clocks', () => {
