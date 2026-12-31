@@ -5,6 +5,7 @@ import { ArcadeAudio } from './audio.js';
 import { cabinetType, wordmark } from './art.js';
 import { arenaSize, Renderer } from './renderer.js';
 import { demonstration, DEMO_SEED } from './demo.js';
+import { liveScore, openChannel, readScores, scoreKey } from './booth.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => document.querySelectorAll(selector);
@@ -13,7 +14,7 @@ const panel = $('#panel'), content = $('#content');
 const audio = new ArcadeAudio();
 const renderer = new Renderer($('#sky'), canvas);
 const number = value => value.toLocaleString('en-US');
-const localKey = 'skyline-pulse.booth.v1';
+const channel = openChannel();
 const player2 = $('#p1').cloneNode(true);
 player2.id = 'p2';
 $('.clock').after(player2);
@@ -25,21 +26,30 @@ const hud = [$('#p1'), player2].map(el => ({
 wordmark($('#wordmark'));
 for (const el of $$('.display')) cabinetType(el, el.dataset.ink || '#ffffff');
 
-let game = null, tour = null, screen = 'home', last = 0, lastInteraction = 0, idleId, noticeId;
-let scores = [], persistent = true;
-try {
-  scores = leaderboard(JSON.parse(localStorage.getItem(localKey) || '[]'));
-} catch {
-  persistent = false;
+let game = null, tour = null, screen = 'home', last = 0, lastInteraction = 0, idleId, noticeId, displayId;
+const stored = readScores();
+let scores = stored || [], persistent = stored !== null, lastBroadcast = -Infinity;
+function broadcast(includeBoard = false) {
+  if (!channel) return;
+  lastBroadcast = performance.now();
+  const data = { live: liveScore(game, screen) };
+  if (includeBoard) data.board = scores;
+  channel.postMessage(data);
 }
+if (channel) channel.onmessage = e => { if (e.data === 'ready') broadcast(true); };
+window.addEventListener('storage', e => {
+  if (e.key === scoreKey || e.key === null) scores = readScores() ?? scores;
+});
+
 function saveScore(name, score) {
-  scores = leaderboard(scores, { name, score });
+  scores = leaderboard(persistent ? readScores() ?? scores : scores, { name, score });
   try {
-    localStorage.setItem(localKey, JSON.stringify(scores));
+    localStorage.setItem(scoreKey, JSON.stringify(scores));
     persistent = true;
   } catch {
     persistent = false;
   }
+  broadcast(true);
 }
 
 const keys = new Set(), touches = new Map();
@@ -93,6 +103,7 @@ for (const button of $$('[data-audio]')) button.addEventListener('click', toggle
 
 function closePanel() {
   clearTimeout(idleId);
+  clearInterval(displayId);
   if (panel.open) panel.close();
 }
 
@@ -101,6 +112,7 @@ function goHome() {
   game = null;
   tour = null;
   screen = 'home';
+  broadcast();
   clearInput();
   home.hidden = false;
   arena.hidden = true;
@@ -117,6 +129,12 @@ function setIdle() {
 function openPanel(state, eyebrow, title, html) {
   closePanel();
   screen = state;
+  broadcast();
+  // Keep a paused or final score visible until its dialog closes. If this
+  // window disappears, the spectator screen still expires the stale score.
+  if (channel && (state === 'paused' || state === 'results')) {
+    displayId = setInterval(() => broadcast(), 3000);
+  }
   $('#subtitle').textContent = eyebrow;
   $('#panel-title').textContent = title;
   content.innerHTML = html;
@@ -148,6 +166,7 @@ function start(mode) {
   game = createGame({ mode, seed, ...arenaSize(aspect) });
   tour = demo ? demonstration(game) : null;
   screen = 'running';
+  broadcast();
   renderer.reset();
   renderer.resize(game);
   renderer.attract(0, true);
@@ -178,6 +197,7 @@ function resume() {
   clearInput();
   audio.unlock();
   screen = 'running';
+  broadcast();
   last = performance.now();
   document.activeElement?.blur();
 }
@@ -202,6 +222,7 @@ function board(saved = false) {
   openPanel('board', saved ? 'Score saved' : 'Local top 10', 'Leaderboard', `
     ${rows ? '<ol class="scoreboard">' + rows + '</ol>' : '<p>Be the first to set a booth record.</p>'}
     <p class="muted">${persistent ? 'Solo booth runs on this device' : 'Storage unavailable. Scores last until this page closes.'}</p>
+    <a class="display-link" href="./display.html" target="_blank" rel="noopener">Open spectator display ↗</a>
     <button class="action primary" data-mode="booth">${saved ? 'PLAY AGAIN' : 'PLAY 60s BOOTH RUN'}</button>
     <button class="link" data-command="home">Back to menu</button>`);
 }
@@ -422,6 +443,7 @@ function frame(now) {
       renderer.arena(game, dt);
       updateHud();
       if (game.ended) results();
+      else if (channel && now - lastBroadcast >= 250) broadcast();
     }
   }
   requestAnimationFrame(frame);

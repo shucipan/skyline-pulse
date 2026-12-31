@@ -7,8 +7,73 @@ import {
 import { ArcadeAudio } from '../src/audio.js';
 import { arenaSize } from '../src/renderer.js';
 import { demonstration, DEMO_SEED } from '../src/demo.js';
+import { describeScore, liveScore, readScores, scoreKey } from '../src/booth.js';
 
 const tick = 1 / HZ;
+
+test('spectators receive a score snapshot without controls, initials or player objects', () => {
+  const game = createGame({ mode: 'booth', seed: 2 });
+  game.players[0].score = 1750;
+  game.remaining = 2.05;
+  const snapshot = liveScore(game, 'running');
+  game.players[0].score = 1800;
+  assert.deepEqual(snapshot, { mode: 'booth', status: 'running', scores: [1750], seconds: 3 });
+  assert.deepEqual(describeScore(snapshot), {
+    title: 'Solo  ·  3s', value: '1,750', caption: 'Live score'
+  });
+  assert.equal(describeScore(liveScore(game, 'paused')).title, 'Solo  ·  Paused');
+  game.remaining = 0;
+  assert.equal(describeScore(liveScore(game, 'results')).caption, 'Final score');
+  for (const screen of ['home', 'board', 'instructions']) assert.equal(liveScore(game, screen), null);
+  assert.equal(liveScore(null, 'running'), null);
+});
+
+test('versus keeps both scores in seat order, practice and demo are marked unranked', () => {
+  const game = createGame({ mode: 'versus', seed: 12 });
+  game.players[0].score = 300;
+  game.players[1].score = 10000;
+  assert.deepEqual(describeScore(liveScore(game, 'running')), {
+    title: 'Versus  ·  60s', value: '300  /  10,000', caption: 'Player 1   /   Player 2'
+  });
+  for (const mode of ['demo', 'practice']) {
+    const info = describeScore(liveScore(createGame({ mode, seed: 1 }), 'running'));
+    assert.equal(info.caption, 'Unranked');
+    assert.equal(info.title, mode === 'demo' ? 'Demo  ·  60s' : 'Practice  ·  ∞');
+  }
+});
+
+test('malformed or incomplete updates cannot become a live display', () => {
+  const valid = { mode: 'booth', status: 'running', seconds: 42, scores: [900] };
+  for (const change of [{ mode: 'toString' }, { mode: ['booth'] }, { mode: 'versus' },
+    { seconds: -1 }, { seconds: 61 }, { seconds: 2.5 }, { status: 'home' }, { scores: '200' },
+    { scores: Array(1) }, { scores: [-1] }, { scores: [0, 1] }, { scores: [1.25] }, { scores: [Infinity] }]) {
+    assert.equal(describeScore({ ...valid, ...change }), null);
+  }
+  assert.equal(describeScore(null), null);
+});
+
+test('score storage handles unavailable and corrupt data, then reads only the sanitized entries', () => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    let raw;
+    const storage = { getItem(key) {
+      assert.equal(key, scoreKey);
+      if (raw === undefined) throw new Error('No storage');
+      return raw;
+    } };
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+    assert.equal(readScores(), null);
+    raw = '{';
+    assert.equal(readScores(), null);
+    raw = null;
+    assert.deepEqual(readScores(), []);
+    raw = JSON.stringify([{ name: 'tSt', score: 1750, notes: 'x' }, { name: 'aaa', score: -1 }]);
+    assert.deepEqual(readScores(), [{ name: 'TST', score: 1750 }]);
+  } finally {
+    if (old) Object.defineProperty(globalThis, 'localStorage', old);
+    else delete globalThis.localStorage;
+  }
+});
 
 test('the guided flight uses the regular clock and gives the same lesson at 30, 60 and 144 Hz', () => {
   const flights = [30, 60, 144].map(fps => {

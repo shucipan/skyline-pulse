@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06102b">
+  <title>Skyline Pulse • Spectator display</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    body { background: #051230; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+    main { position: relative; min-height: 100dvh; display: grid; grid-template-columns: 45% 55%;
+      background: linear-gradient(90deg,#040d2660,#020922b0 46%,#030c29ed 67%); align-items: center; }
+    section { text-align: center; }
+    #title { width: min(34vw,68vh); image-rendering: pixelated; }
+    #flight { margin-top: 6vh; text-transform: uppercase; text-shadow: 0 .13em .32em #020622; }
+    #activity, #caption, h1 { font-weight: 900; letter-spacing: .12em; }
+    #activity { font-size: clamp(15px,1.75vw,4.1vh); color: var(--cyan); }
+    #current { font: 900 min(4.5vw,10vh)/1.4 'Arial Black',Arial,sans-serif; white-space: nowrap; color: var(--gold); }
+    #current.duel { font-size: min(3.3vw,7vh); }
+    #caption { color: #e0ecff; font-size: clamp(12px,1.3vw,3vh); }
+    article { width: 87%; margin: auto; padding: 4vh 0; }
+    h1 { font-size: min(3.25vw,6vh); color: white; text-transform: uppercase; margin-bottom: 3vh; }
+    h1 span { color: var(--gold); }
+    #standings { display: grid; gap: .5vh; margin: 0; list-style: none; padding: 0; }
+    #standings li { height: 6.9vh; min-height: 25px; padding: 0 .7em; display: grid;
+      grid-template-columns: 16% 28% 44% 12%; align-items: center; font-size: min(2.3vw,4.4vh);
+      font-family: 'Arial Black',Arial,sans-serif; font-weight: 900; font-variant-numeric: tabular-nums;
+      background: #153263be; border-left: .16em solid #3166aa; }
+    #standings li:first-child { border-color: var(--gold); color: var(--gold); background: #403352cf; }
+    #standings li.empty { opacity: .50; background: #142e59a8; border-color: #35547d; color: #a6bce7; }
+    #standings span:first-child { font-size: .69em; font-family: 'Courier New',monospace; }
+    #standings span:nth-child(3), #standings span:last-child { text-align: right; }
+    #standings span:last-child { color: var(--cyan); }
+    @media (max-aspect-ratio: 1/1) {
+      main { display: block; background: #020922a6; }
+      section { padding: 4vh 4vw 0; display: flex; justify-content: space-around; align-items: center; }
+      #title { width: 38vw; }
+      #flight { margin: 0; width: 51%; }
+      #current { font-size: 5.5vw; }
+      #current.duel { font-size: 4vw; }
+      #activity, #caption { font-size: 2.3vw; }
+      article { width: 90%; padding-top: 3vh; }
+      h1 { font-size: 4.5vw; margin-bottom: 1.6vh; }
+      #standings li { font-size: min(5vw,3.5vh); height: 5.85vh; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <main>
+    <section aria-label="Current run">
+      <canvas id="title" role="img" aria-label="Skyline Pulse"></canvas>
+      <div id="flight">
+        <p id="activity"></p><p id="current"></p><p id="caption"></p>
+      </div>
+    </section>
+    <article>
+      <h1>Booth <span>top 10</span></h1>
+      <ol id="standings"></ol>
+    </article>
+  </main>
+  <script type="module">
+    import { city, wordmark } from './src/art.js';
+    import { leaderboard, rankFor } from './src/engine.js';
+    import { describeScore, openChannel, readScores, scoreKey } from './src/booth.js';
+
+    const get = id => document.getElementById(id);
+    wordmark(get('title'));
+    function paint() {
+      const canvas = get('scene');
+      canvas.height = 360;
+      canvas.width = Math.max(1, Math.round(360 * innerWidth / innerHeight));
+      canvas.getContext('2d').drawImage(city(canvas.width, 360, canvas.width < 360), 0, 0);
+    }
+    paint();
+    window.addEventListener('resize', paint);
+
+    let scores = readScores() ?? [], live, expiry;
+    function show(data) {
+      clearTimeout(expiry);
+      live = describeScore(data);
+      const idle = scores.length
+        ? { title: 'Score to beat', value: scores[0].score.toLocaleString('en-US'), caption: scores[0].name + '  ·  Rank ' + rankFor(scores[0].score) }
+        : { title: 'First flight', value: '60 SECONDS', caption: 'Set the first record' };
+      const info = live || idle;
+      get('activity').textContent = info.title;
+      get('current').textContent = info.value;
+      get('current').classList.toggle('duel', info.value.includes('/'));
+      get('caption').textContent = info.caption;
+      if (live) expiry = setTimeout(() => show(null), data.status === 'running' ? 3500 : 10000);
+    }
+    function renderBoard(rows) {
+      scores = leaderboard(rows);
+      get('standings').replaceChildren(...Array.from({ length: 10 }, (_, i) => {
+        const item = document.createElement('li');
+        const row = scores[i];
+        if (!row) item.className = 'empty';
+        for (const text of [String(i + 1).padStart(2, '0'), row?.name || '···',
+          row ? row.score.toLocaleString('en-US') : '—', row ? rankFor(row.score) : '']) {
+          const cell = document.createElement('span');
+          cell.textContent = text;
+          item.append(cell);
+        }
+        return item;
+      }));
+      if (!live) show(null);
+    }
+    renderBoard(scores);
+    window.addEventListener('storage', e => {
+      if (e.key === scoreKey || e.key === null) renderBoard(readScores() ?? []);
+    });
+    const channel = openChannel();
+    if (channel) {
+      channel.onmessage = e => {
+        if (!e.data || typeof e.data !== 'object') return;
+        if (Array.isArray(e.data.board)) renderBoard(e.data.board);
+        show(e.data.live);
+      };
+      channel.postMessage('ready');
+    }
+  </script>
+</body>
+</html>

@@ -193,6 +193,7 @@ h2 { font: 900 clamp(24px, 4vh, 38px)/1.15 'Arial Black', Arial, sans-serif; mar
 #content p { font: 500 16px/1.45 'Trebuchet MS', Arial, sans-serif; color: #dbeaff; }
 #content p.muted { color: #aec7ed; font-size: 14px; }
 #content b { color: #fff; }
+.display-link { color: var(--cyan); font-weight: bold; text-underline-offset: .2em; }
 .rules { display: grid; gap: 12px; text-align: left; }
 .rules p { display: grid; grid-template-columns: 38px 1fr; gap: .65em; align-items: center; }
 .rules svg { width: 35px; height: 35px; }

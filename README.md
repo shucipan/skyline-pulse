@@ -1,6 +1,6 @@
 # Skyline Pulse
 
-[Play in your browser](https://shucipan.github.io/skyline-pulse/) · [How we tested a flight](AI_WORKFLOW_STORY.md)
+[Play in your browser](https://shucipan.github.io/skyline-pulse/) · [Spectator display](https://shucipan.github.io/skyline-pulse/display.html) · [How we tested a flight](AI_WORKFLOW_STORY.md)
 
 A one-screen, 60-second reflex game for a busy event booth. Fly a Sky-Drone through blue relays, race a sweeping beam to a gold beacon, and decide when to spend a dash. A second player can join the same arena on one keyboard or touchscreen.
 
@@ -48,6 +48,10 @@ Points equal base value × current combo × surge multiplier. Warmup lasts from 
 
 ## Run a booth
 
+To give spectators a separate screen, choose **Leaderboard → Open spectator display** before a round. Move the new tab into its own window on the projector. Return focus to the game window to play. One computer can run the whole setup, including both screens, without venue Wi-Fi.
+
+Both windows must use the same browser profile and origin. Use either the two public pages or the two pages on the same local server. Keep just one game window active. The display shows the clock, both scores in versus, and the solo top ten. Practice and demo runs are marked unranked. If the game window closes, the board returns to the score to beat. Live updates require BroadcastChannel. Saved results can still sync through browser storage.
+
 Use one browser profile and URL for the event. The top ten initials and scores live in `localStorage` under `skyline-pulse.booth.v1`. Ties keep the earlier entry first. If storage is unavailable, the board survives in memory until the page closes. No data leaves the device through the game. A new browser profile starts with a fresh board.
 
 The menu runs a silent animated flyby. Audio starts after user interaction. Switching away pauses play. An unattended result returns to the menu after 45 seconds, other dialogs and inactive practice after 90 seconds. The menu and effects respect reduced-motion preferences. For a network-independent booth, run the local server on the display computer.
@@ -76,6 +80,7 @@ For an independent check of steering and sprite direction, run `tests/test_fligh
 | `src/audio.js` | Synthesized tones, chord, noise sweep, countdown and mute |
 | `src/main.js` | Input, capped animation frames, UI state and local persistence |
 | `src/demo.js` | Spectator flight using the same physics and scoring as the player |
+| `display.html`, `src/booth.js` | Spectator view, same-browser score updates and local rankings |
 | `tests/engine.test.mjs` | Headless Node regression tests |
 | `tests/test_flight.py` | Independent trajectory and heading checks using the Node engine |
 
