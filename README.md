@@ -4,6 +4,8 @@
 
 A one-screen, 60-second reflex game for a busy event booth. Fly a Sky-Drone through blue relays, race a sweeping beam to a gold beacon, and decide when to spend a dash. A second player can join the same arena on one keyboard or touchscreen.
 
+<a href="https://shucipan.github.io/skyline-pulse/"><img src="Skyline-Pulse-cover.png" alt="Play Skyline Pulse. A blue drone flies over a moonlit skyline." width="540"></a>
+
 The video shows an uninterrupted solo run at 0:06, the two-player field at 1:11 and the PyCharm flight test at 1:26. The recording uses scripted controls. To see the guided flight in the browser, select **Watch demo** in the game. Choose **Play now** for a fresh minute of your own.
 
 ## Play locally
