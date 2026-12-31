@@ -1,8 +1,10 @@
 # Skyline Pulse
 
-[Play in your browser](https://shucipan.github.io/skyline-pulse/) · [Spectator display](https://shucipan.github.io/skyline-pulse/display.html) · [How we tested a flight](AI_WORKFLOW_STORY.md)
+[Play in your browser](https://shucipan.github.io/skyline-pulse/) · [Watch the 101-second demo](https://youtu.be/iZjT5os6RIo) · [Spectator display](https://shucipan.github.io/skyline-pulse/display.html) · [How we tested a flight](AI_WORKFLOW_STORY.md)
 
 A one-screen, 60-second reflex game for a busy event booth. Fly a Sky-Drone through blue relays, race a sweeping beam to a gold beacon, and decide when to spend a dash. A second player can join the same arena on one keyboard or touchscreen.
+
+The video shows an uninterrupted solo run at 0:06, the two-player field at 1:11 and the PyCharm flight test at 1:26. The recording uses scripted controls. To see the guided flight in the browser, select **Watch demo** in the game. Choose **Play now** for a fresh minute of your own.
 
 ## Play locally
 
