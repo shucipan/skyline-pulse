@@ -4,6 +4,7 @@ import {
 import { ArcadeAudio } from './audio.js';
 import { cabinetType, wordmark } from './art.js';
 import { arenaSize, Renderer } from './renderer.js';
+import { demonstration, DEMO_SEED } from './demo.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => document.querySelectorAll(selector);
@@ -24,7 +25,7 @@ const hud = [$('#p1'), player2].map(el => ({
 wordmark($('#wordmark'));
 for (const el of $$('.display')) cabinetType(el, el.dataset.ink || '#ffffff');
 
-let game = null, screen = 'home', last = 0, lastInteraction = 0, idleId, noticeId;
+let game = null, tour = null, screen = 'home', last = 0, lastInteraction = 0, idleId, noticeId;
 let scores = [], persistent = true;
 try {
   scores = leaderboard(JSON.parse(localStorage.getItem(localKey) || '[]'));
@@ -98,6 +99,7 @@ function closePanel() {
 function goHome() {
   closePanel();
   game = null;
+  tour = null;
   screen = 'home';
   clearInput();
   home.hidden = false;
@@ -133,9 +135,18 @@ function start(mode) {
   home.hidden = true;
   arena.hidden = false;
   arena.classList.toggle('versus', mode === 'versus');
+  const demo = mode === 'demo';
+  arena.classList.toggle('demo', demo);
+  $('#join').hidden = !demo;
+  const pauseButton = $('#pause-game');
+  pauseButton.setAttribute('aria-label', demo ? 'End demo' : 'Pause');
+  pauseButton.title = (demo ? 'End demo' : 'Pause') + ' (Esc)';
+  pauseButton.querySelector('use').setAttribute('href', demo ? '#close' : '#pause');
   player2.hidden = mode !== 'versus';
   const aspect = field.clientWidth / field.clientHeight;
-  game = createGame({ mode, seed: Math.floor(Math.random() * 4294967296), ...arenaSize(aspect) });
+  const seed = demo ? DEMO_SEED : Math.floor(Math.random() * 4294967296);
+  game = createGame({ mode, seed, ...arenaSize(aspect) });
+  tour = demo ? demonstration(game) : null;
   screen = 'running';
   renderer.reset();
   renderer.resize(game);
@@ -148,6 +159,7 @@ function start(mode) {
 
 function pause() {
   if (screen !== 'running') return;
+  if (tour) return goHome();
   clearInput();
   openPanel('paused', game.mode === 'practice' ? 'Practice' : game.mode === 'versus' ? '2P Versus' : 'Booth run',
     'Paused', `
@@ -215,6 +227,13 @@ function help() {
 }
 
 function results() {
+  if (tour) {
+    openPanel('results', 'Demo complete', 'Your turn!', `
+      <p>Try a fresh run. Steer through blue, then dash through gold. Only your own runs count toward the leaderboard.</p>
+      <button class="action primary" data-mode="booth">PLAY 60s BOOTH RUN</button>
+      <button class="link" data-command="home">Back to menu</button>`);
+    return;
+  }
   const [a, b] = game.players;
   const winner = !b ? 'Run complete' : a.score === b.score ? 'Dead heat!' : 'Player ' + (a.score > b.score ? 1 : 2) + ' wins!';
   const runner = p => `
@@ -279,6 +298,10 @@ window.addEventListener('keydown', e => {
   }
   if (screen !== 'running' || ![...arrows, ...moveKeys, 'Space', 'Enter'].includes(e.code)) return;
   e.preventDefault();
+  if (tour) {
+    if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) start('booth');
+    return;
+  }
   controlChange();
   const id = game.mode === 'versus' && (arrows.includes(e.code) || e.code === 'Enter') ? 1 : 0;
   if (e.code === 'Space' || e.code === 'Enter') {
@@ -300,6 +323,7 @@ function point(e) {
 canvas.addEventListener('pointerdown', e => {
   if (screen !== 'running' || e.button !== 0) return;
   e.preventDefault();
+  if (tour) return start('booth');
   controlChange();
   const target = point(e);
   const touch = e.pointerType !== 'mouse';
@@ -313,7 +337,7 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 canvas.addEventListener('pointermove', e => {
-  if (screen !== 'running') return;
+  if (screen !== 'running' || tour) return;
   const touch = touches.get(e.pointerId);
   if (e.pointerType !== 'mouse' && !touch) return;
   controlChange();
@@ -355,7 +379,7 @@ function updateHud() {
   put($('#phase'), practice ? 'Practice' : phase.name);
   game.players.forEach((p, i) => {
     const ui = hud[i];
-    put(ui.name, versus ? 'P' + (i + 1) : 'Score');
+    put(ui.name, tour ? 'Demo' : versus ? 'P' + (i + 1) : 'Score');
     put(ui.score, number(p.score));
     put(ui.combo, '×' + p.combo);
     ui.el.classList.toggle('surging', !!p.surge);
@@ -372,6 +396,14 @@ function updateHud() {
     hint = ['Chain blue relays for up to ×8', 'Dash through gold for Cloud Surge', 'Dodge red or dash through it', 'Green rings boost your combo by two'][Math.floor(game.tick / (5 * HZ)) % 4];
   }
   if (!versus && game.players[0].surge) hint = 'Cloud Surge • 2× points • ' + (game.players[0].surge / HZ).toFixed(1) + 's';
+  if (tour) {
+    const pilot = game.players[0];
+    hint = pilot.stun || pilot.immune ? 'Red beams break the chain. Dash to dodge.'
+      : pilot.surge ? 'Gold slows the field and doubles the points.'
+      : game.beacons.length ? 'Dash through a gold star for a surge.'
+      : game.gates.length ? 'Fly through green rings for two combo steps.'
+      : 'Link blue diamonds for up to ×8 points.';
+  }
   put($('#tip'), hint);
 }
 
@@ -383,7 +415,7 @@ function frame(now) {
     if (game.mode === 'practice' && now - lastInteraction > 90000 && !keys.size && !touches.size) goHome();
     else {
       readInput();
-      const events = advance(game, dt, input);
+      const events = tour ? tour(dt) : advance(game, dt, input);
       input.forEach(p => { p.dash = false; });
       renderer.effects(events);
       events.forEach(event => audio.play(event));

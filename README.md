@@ -29,6 +29,7 @@ In WebStorm or Rider, open `index.html` with **View → Open in Browser**. Make 
 - **Booth run** lasts 60 seconds of active play. Enter three letters after a qualifying score, then choose **Save score** or **Play again**.
 - **2P Versus** gives both pilots 60 seconds on the same field. Each pickup can be claimed once. Scores and combos are individual. A surge slows the shared hazards while only its pilot earns double points.
 - **Practice** keeps Warmup speed with unlimited time. Use Pause to restart or return to the menu. Practice and versus stay off the solo board.
+- **Watch demo** shows a scripted pilot using normal game controls. Watch the tips below the field, then choose **Play now**, tap the arena or press Space to start your own 60-second round. The demo never qualifies for a score entry. Esc ends it.
 
 ## Score a run
 
@@ -74,6 +75,7 @@ For an independent check of steering and sprite direction, run `tests/test_fligh
 | `src/renderer.js` | Animated flyby, high-DPI arena, trails, flashes, floating points and shake |
 | `src/audio.js` | Synthesized tones, chord, noise sweep, countdown and mute |
 | `src/main.js` | Input, capped animation frames, UI state and local persistence |
+| `src/demo.js` | Spectator flight using the same physics and scoring as the player |
 | `tests/engine.test.mjs` | Headless Node regression tests |
 | `tests/test_flight.py` | Independent trajectory and heading checks using the Node engine |
 

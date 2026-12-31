@@ -82,7 +82,10 @@
           <span class="desktop"><kbd>Click</kbd> <i>or</i> <kbd>Space</kbd> Dash</span>
           <span class="mobile">Drag to move <b>•</b> Tap to dash</span>
         </div>
-        <button class="link" id="instructions"><svg><use href="#help"/></svg>How to play</button>
+        <div class="lessons">
+          <button class="link" data-mode="demo"><svg><use href="#play"/></svg>Watch demo</button>
+          <button class="link" id="instructions"><svg><use href="#help"/></svg>How to play</button>
+        </div>
       </footer>
     </section>
 
@@ -94,6 +97,7 @@
         </div>
         <div class="clock"><strong id="timer">60</strong><small id="phase">Warmup</small></div>
         <div class="controls">
+          <button class="tool" id="join" data-mode="booth" hidden>Play now</button>
           <button class="tool square" data-audio aria-label="Mute sound" title="Mute sound (M)"><svg><use href="#audio-on"/></svg></button>
           <button class="tool square" id="pause-game" aria-label="Pause" title="Pause (Esc)"><svg><use href="#pause"/></svg></button>
         </div>

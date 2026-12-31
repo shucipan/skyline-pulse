@@ -6,8 +6,40 @@ import {
 } from '../src/engine.js';
 import { ArcadeAudio } from '../src/audio.js';
 import { arenaSize } from '../src/renderer.js';
+import { demonstration, DEMO_SEED } from '../src/demo.js';
 
 const tick = 1 / HZ;
+
+test('the guided flight uses the regular clock and gives the same lesson at 30, 60 and 144 Hz', () => {
+  const flights = [30, 60, 144].map(fps => {
+    const game = createGame({ mode: 'demo', seed: DEMO_SEED });
+    const run = demonstration(game);
+    const seen = new Set();
+    for (let i = 0; i < fps * DURATION; i++) {
+      for (const event of run(1 / fps)) seen.add(event.type);
+    }
+    assert.equal(game.tick, DURATION * HZ);
+    assert.equal(game.ended, true);
+    for (const what of ['relay', 'dash', 'surge', 'hit', 'gate', 'countdown', 'end']) assert.ok(seen.has(what));
+    assert.deepEqual(run(1), []);
+    return game;
+  });
+  assert.deepEqual(flights[0], flights[1]);
+  assert.deepEqual(flights[0], flights[2]);
+});
+
+test('a demo can rotate mid-flight and leaves a fresh visitor run untouched', () => {
+  const game = createGame({ mode: 'demo', seed: DEMO_SEED });
+  const show = demonstration(game);
+  show(2.55);
+  transposeArena(game);
+  show(33);
+  assert.ok(game.players[0].score > 0);
+  assert.equal(game.tick, 4266);
+  const fresh = createGame({ mode: 'booth', seed: 7 });
+  assert.deepEqual([fresh.remaining, fresh.players[0].score, fresh.tick], [60, 0, 0]);
+  assert.ok(!fresh.players[0].cooldown && !fresh.players[0].surge);
+});
 function empty(mode = 'booth') {
   const g = createGame({ mode, seed: 99 });
   // Keep automatic spawns off the flight path for isolated contact/timing assertions.
